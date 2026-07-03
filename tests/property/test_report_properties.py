@@ -72,3 +72,35 @@ def test_property12_request_id_is_uuid_v4(_):
     """生成される request_id は UUID v4 形式に準拠している"""
     request_id = str(uuid.uuid4())
     assert UUID_V4_PATTERN.match(request_id), f"UUID v4 形式ではありません: {request_id}"
+
+
+# -----------------------------------------------------------------------
+# Property 8（続き）: 3見出しの常時保証
+# Feature: document-comparison-report-generator, Property 8
+# -----------------------------------------------------------------------
+
+@settings(max_examples=100)
+@given(analysis=VALID_ANALYSIS, count=VALID_COUNT)
+def test_property8_three_headings_always_present(analysis, count):
+    """任意のアナライザー出力に対し、3つの level-2 見出しが必ず含まれる"""
+    report = generator.generate_report(analysis, count)
+    assert "## 共通点" in report
+    assert "## 相違点" in report
+    assert "## 要点" in report
+
+
+# -----------------------------------------------------------------------
+# Property 16: 分析内容の無欠落性
+# Feature: document-comparison-report-generator, Property 16
+# -----------------------------------------------------------------------
+
+@settings(max_examples=100)
+@given(analysis=VALID_ANALYSIS, count=VALID_COUNT)
+def test_property16_no_content_lines_lost(analysis, count):
+    """任意の非空アナライザー出力に対し、すべての非空白行の内容がレポートに保持される"""
+    report = generator.generate_report(analysis, count)
+    for line in analysis.splitlines():
+        # 見出し正規化（#の付け替え）を除き、行の中身は必ず残る
+        core = line.lstrip("#").strip()
+        if core:
+            assert core in report, f"レポートから行が失われています: {core!r}"

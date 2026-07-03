@@ -101,6 +101,12 @@ class ClaudeTimeoutError(AppError):
     error_code = ErrorCode.TIMEOUT_ERROR
 
 
+class DeadlineExceededError(AppError):
+    """ハンドラ内部デッドライン超過 (504, ADR-1)"""
+    http_status = 504
+    error_code = ErrorCode.TIMEOUT_ERROR
+
+
 class ClaudeEmptyResponseError(AppError):
     """Claude API 空・パース不可レスポンス (502)"""
     http_status = 502

@@ -3,6 +3,7 @@
 .env.*
 *credentials*
 !src/credentials.py
+!tests/unit/test_credentials.py
 *.pem
 *.key
 

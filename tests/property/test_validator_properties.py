@@ -130,3 +130,24 @@ def test_property4_whitespace_only_raises(blank):
     if not blank.strip():
         with pytest.raises(ValidationError):
             validator.validate(files)
+
+
+# -----------------------------------------------------------------------
+# Property 17: 合計文字数上限の一貫性
+# Feature: document-comparison-report-generator, Property 17
+# -----------------------------------------------------------------------
+
+@settings(max_examples=50, deadline=None)
+@given(
+    excess=st.integers(min_value=1, max_value=1000),
+    n_docs=st.integers(min_value=2, max_value=4),
+)
+def test_property17_total_chars_over_limit_raises(excess, n_docs):
+    """抽出後テキスト合計が 400,000 文字を超える場合 FileTooLargeError (413) を返す"""
+    from src.constants import MAX_TOTAL_CHARS
+
+    total = MAX_TOTAL_CHARS + excess
+    per_doc = total // n_docs + 1
+    files = [make_raw_from_text("a" * per_doc, f"doc{i}.txt") for i in range(n_docs)]
+    with pytest.raises(FileTooLargeError):
+        validator.validate(files)

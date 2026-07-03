@@ -98,3 +98,41 @@ class TestEncoding:
         ]
         with pytest.raises(ValidationError):
             validator.validate(files)
+
+
+class TestTotalChars:
+    """ADR-2 / Requirements 1.10: 抽出後テキスト合計文字数の上限"""
+
+    def test_over_char_limit_raises(self, validator):
+        from src.constants import MAX_TOTAL_CHARS
+        per_doc = MAX_TOTAL_CHARS // 2 + 1
+        files = [make_raw(f"doc{i}.txt", "a" * per_doc) for i in range(2)]
+        with pytest.raises(FileTooLargeError):
+            validator.validate(files)
+
+    def test_at_char_limit_passes(self, validator):
+        from src.constants import MAX_TOTAL_CHARS
+        per_doc = MAX_TOTAL_CHARS // 2
+        files = [make_raw(f"doc{i}.txt", "a" * per_doc) for i in range(2)]
+        assert len(validator.validate(files)) == 2
+
+
+class TestPdfExtraction:
+    """Requirements 1.5: テキストを抽出できないPDFは 422"""
+
+    def test_blank_pdf_raises_unprocessable(self, validator):
+        import io
+        from pypdf import PdfWriter
+
+        buf = io.BytesIO()
+        writer = PdfWriter()
+        writer.add_blank_page(width=200, height=200)
+        writer.write(buf)
+        content = buf.getvalue()
+
+        files = [
+            RawFile("scan.pdf", content, "application/pdf", len(content)),
+            make_raw("ok.txt", "content"),
+        ]
+        with pytest.raises(UnprocessableFileError):
+            validator.validate(files)
