@@ -1,0 +1,67 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+
+Description: >
+  Document Comparison Report Generator
+  複数ドキュメントを Claude API で比較分析し、Markdown レポートを生成するサーバーレスAPI
+
+Globals:
+  Function:
+    Runtime: python3.12
+    MemorySize: 512
+    Timeout: 30
+    Environment:
+      Variables:
+        CLAUDE_MODEL_NAME: !Sub '{{resolve:ssm:/document-report-generator/CLAUDE_MODEL_NAME:1}}'
+
+Parameters:
+  AnthropicApiKey:
+    Type: AWS::SSM::Parameter::Value<String>
+    Default: /document-report-generator/ANTHROPIC_API_KEY
+    Description: Anthropic API キー（SSM Parameter Store から取得）
+
+Resources:
+
+  # Lambda 関数
+  CompareDocumentsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: document-comparison-report-generator
+      CodeUri: src/
+      Handler: handler.lambda_handler
+      Description: 複数ドキュメントを比較分析して Markdown レポートを生成する
+      MemorySize: 512
+      Timeout: 30
+      Environment:
+        Variables:
+          ANTHROPIC_API_KEY: !Ref AnthropicApiKey
+          CLAUDE_MODEL_NAME: claude-3-5-sonnet-20241022
+      Events:
+        CompareApi:
+          Type: HttpApi
+          Properties:
+            Path: /compare
+            Method: POST
+            ApiId: !Ref DocumentReportApi
+
+  # API Gateway (HTTP API 型)
+  DocumentReportApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: prod
+      Description: Document Comparison Report Generator API
+
+  # CloudWatch ロググループ（保持期間 7 日）
+  CompareDocumentsFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${CompareDocumentsFunction}'
+      RetentionInDays: 7
+
+Outputs:
+  ApiEndpoint:
+    Description: API エンドポイント URL
+    Value: !Sub 'https://${DocumentReportApi}.execute-api.${AWS::Region}.amazonaws.com/compare'
+  FunctionArn:
+    Description: Lambda 関数 ARN
+    Value: !GetAtt CompareDocumentsFunction.Arn
