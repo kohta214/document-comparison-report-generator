@@ -1,9 +1,11 @@
 # 環境変数・認証情報
 .env
 .env.*
+!.env.example
 *credentials*
 !src/credentials.py
 !tests/unit/test_credentials.py
+*secrets*
 *.pem
 *.key
 
@@ -19,7 +21,10 @@ build/
 .eggs/
 
 # 仮想環境
-.venv/
+# .venv は .venv.nosync へのシンボリックリンク（iCloud同期による
+# dataless化でテストがハングするのを防ぐため *.nosync 実体を使用）
+.venv
+.venv.nosync/
 venv/
 env/
 
@@ -32,6 +37,11 @@ htmlcov/
 # AWS SAM
 .aws-sam/
 samconfig.toml
+
+# 社内運用ファイル(公開不要。kohecompany/governance/VISIBILITY.md)
+COMPANY_POLICY_CHECK.md
+boardroom/
+AGENTS.md
 
 # IDE
 .idea/

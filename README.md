@@ -18,7 +18,7 @@
 クライアント
   └─ POST /compare (multipart/form-data)
        └─ API Gateway (HTTP API)
-            └─ AWS Lambda (Python 3.12, 512MB, 30s)
+            └─ AWS Lambda (Python 3.12, 512MB, 29s)
                  ├─ InputValidator   — バリデーション・PDF抽出
                  ├─ Analyzer         — Claude API 呼び出し
                  ├─ ReportGenerator  — Markdown 整形
@@ -46,7 +46,15 @@ pip install -r requirements.txt
 | `ANTHROPIC_API_KEY` | ✅ | Anthropic API キー |
 | `CLAUDE_MODEL_NAME` | — | 使用モデル名（省略時: `claude-3-5-sonnet-20241022`） |
 
-> **注意**: `.env` ファイルを使用する場合は `.gitignore` に含まれていることを確認してください。
+ローカルでは `.env.example` を `.env` にコピーして値を設定してください（`.env` は `.gitignore` 済みでコミットされません）。
+デプロイ時の API キーは SSM Parameter Store（`/document-report-generator/ANTHROPIC_API_KEY`）から取得します:
+
+```bash
+aws ssm put-parameter \
+  --name /document-report-generator/ANTHROPIC_API_KEY \
+  --type SecureString \
+  --value "<YOUR_API_KEY>"
+```
 
 ## 使い方
 
@@ -115,6 +123,19 @@ pytest tests/smoke/ -v
 
 | サービス | 無料枠 | 備考 |
 |---|---|---|
-| Lambda | 月100万リクエスト / 400,000 GB-秒 | 512MB × 30s = 15GB-秒/リクエスト |
+| Lambda | 月100万リクエスト / 400,000 GB-秒 | 512MB × 29s ≈ 14.5GB-秒/リクエスト |
 | API Gateway (HTTP API) | 月100万リクエスト（12ヶ月） | REST APIより安価 |
 | CloudWatch Logs | 5GB/月のログ取り込み | 保持期間7日に設定 |
+
+### 請求アラートの設定（デプロイ前に必須）
+
+想定外の課金を防ぐため、デプロイ前に AWS Budgets で予算アラートを設定してください:
+
+```bash
+# 例: 月額 5 USD 超過の80%で通知する予算を作成（メールアドレスは置き換え）
+aws budgets create-budget --account-id $(aws sts get-caller-identity --query Account --output text) \
+  --budget '{"BudgetName":"document-report-generator","BudgetLimit":{"Amount":"5","Unit":"USD"},"TimeUnit":"MONTHLY","BudgetType":"COST"}' \
+  --notifications-with-subscribers '[{"Notification":{"NotificationType":"ACTUAL","ComparisonOperator":"GREATER_THAN","Threshold":80},"Subscribers":[{"SubscriptionType":"EMAIL","Address":"<YOUR_EMAIL>"}]}]'
+```
+
+Anthropic API 側も [Console の Usage Limits](https://console.anthropic.com/) で月次上限の設定を推奨します。

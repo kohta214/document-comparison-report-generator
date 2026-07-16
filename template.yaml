@@ -17,6 +17,7 @@ Parameters:
     Type: AWS::SSM::Parameter::Value<String>
     Default: /document-report-generator/ANTHROPIC_API_KEY
     Description: Anthropic API キー（SSM Parameter Store から取得）
+    NoEcho: true  # CloudFormation コンソール・API で値を表示しない
 
 Resources:
 
@@ -25,8 +26,8 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: document-comparison-report-generator
-      CodeUri: src/
-      Handler: handler.lambda_handler
+      CodeUri: .
+      Handler: src.handler.lambda_handler
       Description: 複数ドキュメントを比較分析して Markdown レポートを生成する
       MemorySize: 512
       Timeout: 29
